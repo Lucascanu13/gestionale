@@ -241,7 +241,7 @@
   .usmodal{width:min(560px,94vw);max-height:88vh;overflow-y:auto}.usrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line-soft)}
 </style>
 <script src="config.js"></script>
-<script src="supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <div class="wrap">
   <header class="top">
     <div class="brand"><span class="seal" id="brandSeal"></span>
@@ -289,6 +289,7 @@
 <datalist id="peritiList"></datalist>
 <datalist id="notaiList"></datalist>
 <datalist id="agenzieList"></datalist>
+<datalist id="partnerList"></datalist>
 <div class="scrim" id="scrim"></div>
 <section class="scheda" id="scheda" role="dialog" aria-label="Scheda cliente" aria-hidden="true">
   <div class="sc-head"><span class="seal" id="scSeal"></span>
@@ -346,6 +347,12 @@ const SEED_NOTAI=[
  {nome:"VOLPE GIUSEPPE",tel:"115638999",mail:"STUDIO@NOTAIOVOLPE.IT",indirizzo:"VIA CERNAIA 15, TORINO"},{nome:"SIMONCELLI ELENA",tel:"110161708",mail:"STUDIO@NOTAIOSIMONCELLI.IT",indirizzo:"VIA CARLO ALBERTO 59, TORINO"},{nome:"PELLE MARIA TERESA",tel:"115153311",mail:"PELLE@PMNOTAI.IT",indirizzo:"VIA VINCENZO VELA 22, TORINO"},{nome:"NOTAI PIEMONTESI ASSOCIATI",tel:"115629786",mail:"visure@notaipiemontesiassociati.com",indirizzo:"VIA MAGENTA 25, TORINO"},{nome:"NSM NOTAI",tel:"115611912",mail:"SEGRETERIA@NOTAITORINO.IT",indirizzo:"via Magenta 36, TORINO"},{nome:"CHIARA MATTIA",tel:"110121555",mail:"SEGRETERIA@NOTAIOCHIARA.COM",indirizzo:"CORSO VINZAGLIO 29, TORINO"},{nome:"SIBILLE ALESSIA",tel:"115629150",mail:"STUDIO@NOTAIOSIBILLE.IT",indirizzo:"VIA PRINCIPE TOMMASO 34, TORINO"},{nome:"TERRONE FRANCESCO",tel:"114388811",mail:"NOTAIO@NOTAIOTERRONE.IT",indirizzo:"CORSO STATI UNITI 53, TORINO"},{nome:"MARTINO ROBERTO",tel:"11533044",mail:"STUDIO@NOTAIOMARTINO.IT",indirizzo:"CORSO VITTORIO 76, TORINO"},{nome:"BARBAGALLO SALVATORE",tel:"114388400",mail:"SBARBAGALLO.2@NOTARIATO.IT",indirizzo:"Via Giuseppe Pompa 17, Torino"},{nome:"BARBARO MIRKO",tel:"011 813 8611",mail:"mbarbaro@notariato.it",indirizzo:"CORSO MASSIMO D’AZEGLIO 12"},{nome:"POLI CAPPELLI RAFFAELLA",tel:"011 535176",mail:"r.policappelli@notariato.it",indirizzo:"via Papacino 2 - Torino"},{nome:"PASSONE LAURA",tel:"011 3816586",mail:"lpassone@notariato.it",indirizzo:"Piazza Vittorio Emanuele II° n.9, Moncalieri"},{nome:"D'ALIA BARBARA",tel:"011 531917",mail:"bdalia@notariato.it",indirizzo:"CORSO FRANCIA, 9 - RIVOLI"},{nome:"BASSO FEDERICO",tel:"011 0898786",mail:"fbasso@notariato.it",indirizzo:"Piazza Umberto I° n.1 - Chieri"},{nome:"CALCAGNILE DANIELE",tel:"011 4160855",mail:"dcalcagnile@notariato.it",indirizzo:"Viale XXIV Maggio 1 - Collegno"},{nome:"CLEMENTE SARA",tel:"011 4119675",mail:"SCLEMENTE@NOTARIATO.IT",indirizzo:"CORSO FRANCIA 79 - COLLEGNO"}];
 const BANKS=["UniCredit","Banco BPM","BPER Banca","BNL – Gruppo BNP Paribas","Monte dei Paschi di Siena","Crédit Agricole","ING","Mediobanca Premier (ex CheBanca!)","Banca del Piemonte","Banca di Asti (Banca C.R. Asti)","CiviBank – Banca di Cividale","Iccrea Banca","IBL Banca","Sparkasse – Cassa di Risparmio di Bolzano","Banco di Sardegna","Banca di Piacenza","Banca Macerata","Cassa di Risparmio di Fermo","Banca di Credito Popolare","Banca del Veneto Centrale","BdM Banca","Banca della Marca Credito Cooperativo","ChiantiBanca Credito Cooperativo","Credito Cooperativo Romagnolo (BCC Cesena e Gatteo)","BCC del Basso Sebino","BCC Alberobello Sammichele e Monopoli","BCC dei Colli Albani","Bene Banca Credito Cooperativo di Bene Vagienna","Banco Fiorentino (Mugello-Impruneta-Signa)","Extrabanca"];
 
+const PARTNERS={
+  "Tecnocasa":["Studio Nizza","Studio Mirafiori Nord 1","Studio San Salvario","Studio Don Grioli","Immobiliare 21","Studio Unione"],
+  "Tecnorete":["Studio Nuova Rete","Immobiliare Optimus","G.D. Immobiliare","Cenisia RE","Immobiliare Santa Rita"],
+  "Gabetti":["Gabetti"],
+  "Agenzia esterna":["Agenzia esterna"]};
+const PARTNER_GRUPPO={};Object.entries(PARTNERS).forEach(([g,l])=>l.forEach(n=>PARTNER_GRUPPO[n.toLowerCase()]=g));
 const OFFICES={"Tecnocasa Maroncelli": {"mail": "toci3@tecnocasa.it", "tel": "011 6672133"}, "Tecnocasa Siracusa": {"mail": "tocb1@tecnocasa.it", "tel": "011 7609269"}, "Tecnocasa Dante": {"mail": "toch1@tecnocasa.it", "tel": "011 6633545"}, "Tecnocasa Agnelli": {"mail": "tocao@tecnocasa.it", "tel": "011 19384833"}, "Tecnocasa Orbassano": {"mail": "tocid@tecnocasa.it", "tel": "011 19022492"}, "Tecnocasa Unione": {"mail": "tocl5@tecnocasa.it", "tel": "011 0683809"}, "Tecnorete Pio": {"mail": "to1i1@tecnorete.it", "tel": "011 3173461"}, "Tecnorete Piobesi": {"mail": "to1i0@tecnorete.it", "tel": "011 18892559"}, "Tecnorete Chiesa": {"mail": "to1e1@tecnorete.it", "tel": "011 2167888"}, "Tecnorete Di Nanni": {"mail": "to1ch@tecnorete.it", "tel": "011 4340710"}, "Tecnorete Barletta": {"mail": "to1lb@tecnorete.it", "tel": "011 3298200"}};let PERITI=[],NOTAI=[],COMUNI_CAP={},DISMISSED=new Set(),DELETED={};
 const AUTO_POL=["SEI COPERTO EASY","CF VITA A COLORI"];
 function rng(a,b){const r=[];for(let i=a;i<=b;i++)r.push(i);return r;}
@@ -374,8 +381,8 @@ def("collaboratore","Collaboratore","collab");
 def("operazione","Operazione","text",null,"Es. acquisto prima casa");
 def("dataIncarico","Data incarico","date");
 def("situazione","Situazione abitativa","select",["Vive in affitto","Vende e riacquista","Presso terzi / genitori","Proprietà"]);
-def("provenienza","Provenienza","select",["Privato","Tecnocasa","Tecnorete"]);
-def("agenzia","Agenzia","text");def("agenziaRif","Riferimento","text");def("agenziaTel","Telefono agenzia","tel");
+def("provenienza","Provenienza","select",["Privato","Tecnocasa","Tecnorete","Gabetti","Agenzia esterna"]);
+def("agenzia","Agenzia","lookup","partnerList");def("agenziaRif","Riferimento","text");def("agenziaTel","Telefono agenzia","tel");
 def("propostaFattaIn","Proposta fatta in","text");def("propostaTel","Telefono","tel");def("propostaRif","Riferimento","text");def("propostaCell","Cellulare","tel");
 def("provIndirizzo","Indirizzo","text");def("provMail","Email","email");
 def("emailCliente","Email cliente","email");
@@ -992,6 +999,7 @@ function bindSchedaEvents(){
   const fip=$("#f_ipoteca");if(fip)fip.addEventListener("change",()=>{refreshAttoAlert();updateIpoBox();});
   const fpf=$("#f_perFissata");if(fpf)fpf.addEventListener("change",()=>{const pc=$('.mcard[data-mile="perizia"]');if(pc){const dt=pc.querySelector(".m-data");if(dt)dt.value=fpf.value;refreshDeadlines();}});
   const fbd=$("#f_bancaDefinitiva");if(fbd)fbd.addEventListener("input",updateBnlBox);
+  const fagz=$("#f_agenzia");if(fagz)fagz.addEventListener("change",()=>{const g=PARTNER_GRUPPO[fagz.value.trim().toLowerCase()];const pv=$("#f_provenienza");if(g&&pv)pv.value=g;});
   const fag=$("#f_agImm");if(fag)fag.addEventListener("change",()=>{const v=fag.value.trim(),o=OFFICES[v];if(o){if($("#f_agImmMail"))$("#f_agImmMail").value=o.mail||"";if($("#f_agImmTel")&&!$("#f_agImmTel").value)$("#f_agImmTel").value=o.tel||"";}else if(v==="Altro"){if($("#f_agImmMail"))$("#f_agImmMail").value="";if($("#f_agImmTel"))$("#f_agImmTel").value="";}});
   const aDq=$("#addDq");if(aDq)aDq.onclick=()=>{readDq();draft.domande.push(emptyDomanda());renderDq();};
   const aCat=$("#addCat");if(aCat)aCat.onclick=()=>{readCat();draft.catasto.push(emptyCat());renderCat();};
@@ -1054,10 +1062,11 @@ function updateProgress(){
 }
 function updateBnlBox(){const b=$("#f_bancaDefinitiva"),box=$("#bnlBox");if(box)box.style.display=(b&&/bnl/i.test(b.value))?"block":"none";}
 function updateIpoBox(){const b=$("#f_ipoteca"),box=$("#ipoBox");if(box)box.style.display=(b&&b.checked)?"block":"none";}
-function autoComune(){
+async function autoComune(){
+  try{await loadComuni();}catch(e){}
   const el=$("#f_immCitta");if(!el)return;const key=el.value.trim().toLowerCase();
   if(COMUNI[key]!==undefined&&COMUNI[key]){const pv=$("#f_immProv");if(pv)pv.value=COMUNI[key];}
-  if(COMUNI_CAP[key]){const cp=$("#f_immCap");if(cp&&!cp.value)cp.value=COMUNI_CAP[key];}
+  const cap=COMUNI_CAP[key]||CAP_AUTO[key];if(cap){const cp=$("#f_immCap");if(cp&&!cp.value)cp.value=cap;}
 }
 /* ---- read DOM -> draft ---- */
 function readDq(){if(!$("#dqBox"))return;const a=[];$("#dqBox").querySelectorAll(".rep").forEach((r,i)=>{const prev=(draft.domande&&draft.domande[i])||{};a.push({banca:r.querySelector(".dq-banca").value.trim(),importo:r.querySelector(".dq-importo").value.trim(),data:r.querySelector(".dq-data").value,funzionario:r.querySelector(".dq-funzionario").value.trim(),tasso:r.querySelector(".dq-tasso").value.trim(),durata:r.querySelector(".dq-durata").value.trim(),delibera:r.querySelector(".dq-delibera").value,dataDelibera:r.querySelector(".dq-dataDelibera").value,deliberaVal:prev.deliberaVal||"",deliberaNote:prev.deliberaNote||"",propN:r.querySelector(".dq-propN").value.trim()});});if(a.length)draft.domande=a;}
@@ -1150,6 +1159,10 @@ $("#cOk").addEventListener("click",()=>cClose(true));
 $("#cScrim").addEventListener("click",()=>cClose(false));
 $("#bancheList").innerHTML=BANKS.map(b=>`<option value="${esc(b)}">`).join("");
 $("#agenzieList").innerHTML='<option value="Altro">'+Object.keys(OFFICES).map(k=>`<option value="${esc(k)}">`).join("");
+$("#partnerList").innerHTML=Object.entries(PARTNERS).map(([g,l])=>l.map(n=>`<option value="${esc(n)}">${g===n?"":esc(g)}</option>`).join("")).join("");
+(function(){const have=new Set(Object.keys(OFFICES).map(k=>k.toLowerCase()));const extra=[];
+  Object.entries(PARTNERS).forEach(([g,l])=>l.forEach(n=>{const nm=(g===n)?n:g+" "+n;if(g==="Agenzia esterna")return;if(n==="Studio Unione"&&have.has("tecnocasa unione"))return;if(!have.has(nm.toLowerCase()))extra.push(nm);}));
+  $("#agenzieList").innerHTML+=extra.map(k=>`<option value="${esc(k)}">`).join("");})();
 $("#filterStep").innerHTML=`<option value="">Fase mancante: tutte</option>`+MILE.map(m=>`<option value="${m.key}">Manca: ${esc(m.label)}</option>`).join("");
 $("#search").addEventListener("input",e=>{state.q=e.target.value;render();});
 $("#segStato").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;state.stato=b.dataset.stato;$("#segStato").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));render();});
@@ -1310,7 +1323,9 @@ $("#logoutBtn").addEventListener("click",logout);
 $("#cScrim").addEventListener("click",()=>{if($("#pwModal").classList.contains("open"))closePw();if($("#usModal").classList.contains("open"))closeUsers();});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&ME&&Date.now()-_lastLoad>60000)loadAll();});
 window.addEventListener("online",()=>{if(ME)persist();});
-fetch("comuni.json").then(r=>r.json()).then(j=>{COMUNI=j;}).catch(()=>{});
+let _comuniP=null;const CAP_AUTO={};
+function loadComuni(){if(!_comuniP)_comuniP=fetch("https://cdn.jsdelivr.net/gh/matteocontrini/comuni-json@48f28df1e57e627394d7b0ba15ce46fb54c8b5ea/comuni.json").then(r=>r.json()).then(a=>{a.forEach(x=>{const k=String(x.nome||"").toLowerCase();if(!k)return;COMUNI[k]=x.sigla;if(Array.isArray(x.cap)&&x.cap.length===1)CAP_AUTO[k]=x.cap[0];});}).catch(()=>{_comuniP=null;});return _comuniP;}
+setTimeout(loadComuni,2500);
 (async function(){
   $("#rows").innerHTML="";showMode("login");
   if(!CFG.url||!CFG.anonKey||!BASE.includes("@")||!window.supabase){loginMsg("Configurazione mancante: il collegamento all'archivio non è stato impostato.",true);return;}
