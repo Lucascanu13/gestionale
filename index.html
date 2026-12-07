@@ -209,7 +209,8 @@ const STEPS=[
  {k:"polizze",t:"Polizze",
   st:c=>c.iter.polizze.done?2:(c.iter.polizze.lista.some(p=>p.tipo)?1:0),
   sum:c=>{const l=c.iter.polizze.lista.filter(p=>p.tipo);if(!l.length)return "Nessuna polizza indicata";const t=l.reduce((s,p)=>s+num(p.importo),0);
-    return `${l.length} ${l.length>1?"polizze":"polizza"}${t?" · totale "+eur(t):""}${c.iter.polizze.done?" · fatte":""}`}},
+    const who=[...new Set(l.map(p=>String(p.contraente||"").trim()).filter(Boolean))];
+    return `${l.length} ${l.length>1?"polizze":"polizza"}${t?" · totale "+eur(t):""}${who.length?" · "+who.join(", "):""}${c.iter.polizze.done?" · fatte":""}`}},
  {k:"atto",t:"Atto",
   st:c=>c.iter.atto.done?2:(c.iter.atto.data?1:0),
   sum:c=>c.iter.atto.done?`Fatto${c.iter.atto.data?" il "+fmtD(c.iter.atto.data):""}`:(c.iter.atto.data?"Fissato il "+fmtD(c.iter.atto.data):"Da fissare")}
@@ -219,7 +220,7 @@ const doneCount=c=>STEPS.filter(s=>s.st(c)===2).length;
 
 function blankIter(){return {campus:{done:false,data:"",num:""},banche:[{banca:"",esito:"In istruttoria",importo:"",tasso:"",durata:""}],
   perizia:{done:false,data:"",perito:""},conto:{done:false,data:"",banca:""},dd:{rich:false,richData:"",evasa:false,evasaData:""},
-  incarico:{done:false,data:"",notaio:""},rnp:{done:false,data:""},polizze:{done:false,lista:[{tipo:"",importo:""}]},atto:{done:false,data:""}};}
+  incarico:{done:false,data:"",notaio:""},rnp:{done:false,data:""},polizze:{done:false,lista:[{contraente:"",tipo:"",importo:""}]},atto:{done:false,data:""}};}
 function blank(nome){return {id:"c_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),nome,collaboratore:"",agenzia:"",createdAt:Date.now(),updatedAt:Date.now(),iter:blankIter()};}
 
 let clients=[];
@@ -240,7 +241,7 @@ function visible(){
   return pool().filter(c=>{const i=cur(c);
     if(filter==="done"&&i!==-1)return false;if(filter!=="all"&&filter!=="done"&&String(i)!==filter)return false;
     if(!q)return true;
-    const hay=[c.nome,c.agenzia,c.collaboratore,c.iter.perizia.perito,c.iter.incarico.notaio,...c.iter.banche.map(b=>b.banca)].join(" ").toLowerCase();return hay.includes(q);})
+    const hay=[c.nome,c.agenzia,c.collaboratore,c.iter.perizia.perito,c.iter.incarico.notaio,...c.iter.banche.map(b=>b.banca),...c.iter.polizze.lista.map(p=>p.contraente||"")].join(" ").toLowerCase();return hay.includes(q);})
    .sort((a,b)=>{const ia=cur(a),ib=cur(b);const ka=ia===-1?99:ia,kb=ib===-1?99:ib;return ka-kb||a.nome.localeCompare(b.nome)});
 }
 function headHTML(c){
@@ -269,7 +270,7 @@ function stepBody(c,k){
   if(k==="incarico")return `<div class="fields">${F("Incarico inviato","iter.incarico.done",c.iter.incarico.done,{type:"check"})}${F("Notaio","iter.incarico.notaio",c.iter.incarico.notaio,{list:"dlNotai",ph:"Scegli o scrivi"})}${F("Data invio","iter.incarico.data",c.iter.incarico.data,{type:"date"})}</div>`;
   if(k==="rnp")return `<div class="fields">${F("RNP ricevuta","iter.rnp.done",c.iter.rnp.done,{type:"check"})}${F("Data ricezione","iter.rnp.data",c.iter.rnp.data,{type:"date"})}</div>`;
   if(k==="polizze"){const t=c.iter.polizze.lista.reduce((s,p)=>s+num(p.importo),0);
-    return c.iter.polizze.lista.map((p,j)=>`<div class="sub"><div class="subtop"><span>Polizza ${j+1}</span>${c.iter.polizze.lista.length>1?`<button class="btn sm danger" data-del="iter.polizze.lista.${j}">Rimuovi</button>`:""}</div><div class="fields">${F("Tipo di polizza",`iter.polizze.lista.${j}.tipo`,p.tipo,{list:"dlPolizze",ph:"Scegli o scrivi"})}${F("Importo (€)",`iter.polizze.lista.${j}.importo`,p.importo,{mode:"decimal",ph:"es. 1450"})}</div></div>`).join("")
+    return c.iter.polizze.lista.map((p,j)=>`<div class="sub"><div class="subtop"><span>Polizza ${j+1}${p.contraente?" · "+esc(p.contraente):""}</span>${c.iter.polizze.lista.length>1?`<button class="btn sm danger" data-del="iter.polizze.lista.${j}">Rimuovi</button>`:""}</div><div class="fields">${F("Cliente che la contrae",`iter.polizze.lista.${j}.contraente`,p.contraente||"",{ph:"Nome e cognome"})}${F("Tipo di polizza",`iter.polizze.lista.${j}.tipo`,p.tipo,{list:"dlPolizze",ph:"Scegli o scrivi"})}${F("Importo (€)",`iter.polizze.lista.${j}.importo`,p.importo,{mode:"decimal",ph:"es. 1450"})}</div></div>`).join("")
     +`<div class="foot" style="margin-top:10px"><button class="btn sm" data-add="polizze">+ Aggiungi polizza</button><span class="tot">Totale polizze: <b>${t?eur(t):"—"}</b></span></div><div class="fields">${F("Polizze fatte","iter.polizze.done",c.iter.polizze.done,{type:"check"})}</div>`;}
   if(k==="atto")return `<div class="fields">${F("Atto fatto","iter.atto.done",c.iter.atto.done,{type:"check"})}${F("Data atto","iter.atto.data",c.iter.atto.data,{type:"date"})}</div>`;
 }
@@ -301,7 +302,7 @@ function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clea
 $("#list").addEventListener("click",e=>{
   const item=e.target.closest(".item");if(!item)return;const c=clients.find(x=>x.id===item.dataset.id);
   if(e.target.closest(".rowhead")){openId=openId===c.id?null:c.id;render();if(openId){const el=document.querySelector(`.item[data-id="${c.id}"]`);el.scrollIntoView({block:"nearest",behavior:"smooth"});}return;}
-  const add=e.target.closest("[data-add]");if(add){if(add.dataset.add==="banche")c.iter.banche.push({banca:"",esito:"In istruttoria",importo:"",tasso:"",durata:""});else c.iter.polizze.lista.push({tipo:"",importo:""});changed(c);render();return;}
+  const add=e.target.closest("[data-add]");if(add){if(add.dataset.add==="banche")c.iter.banche.push({banca:"",esito:"In istruttoria",importo:"",tasso:"",durata:""});else c.iter.polizze.lista.push({contraente:"",tipo:"",importo:""});changed(c);render();return;}
   const del=e.target.closest("[data-del]");if(del){const p=del.dataset.del.split(".");const idx=+p.pop();let arr=c;p.forEach(k=>arr=arr[k]);arr.splice(idx,1);changed(c);render();return;}
   const dc=e.target.closest("[data-delclient]");if(dc){if(dc.dataset.armed){clients=clients.filter(x=>x!==c);openId=null;render();removeClient(c.id);toast("Nominativo eliminato");}else{dc.dataset.armed="1";dc.textContent="Conferma: elimina definitivamente";setTimeout(()=>{if(dc.isConnected){delete dc.dataset.armed;dc.textContent="Elimina nominativo";}},4000);}}
 });
@@ -372,7 +373,7 @@ function normalize(raw){
   it.incarico={done:!!M("incarico").done,data:M("incarico").data||"",notaio:c.notaio||""};
   it.rnp={done:!!M("rnp").done,data:M("rnp").data||""};
   const pol=Array.isArray(c.polizze)?c.polizze.filter(p=>p&&p.prodotto):[];const scelte=pol.some(p=>p.scelto)?pol.filter(p=>p.scelto):pol;
-  it.polizze={done:!!M("polizze").done,lista:scelte.length?scelte.map(p=>({tipo:p.prodotto,importo:p.premioNetto||""})):[{tipo:"",importo:""}]};
+  it.polizze={done:!!M("polizze").done,lista:scelte.length?scelte.map(p=>({contraente:p.assicurato||"",tipo:p.prodotto,importo:p.premioNetto||""})):[{contraente:"",tipo:"",importo:""}]};
   it.atto={done:!!M("atto").done,data:M("atto").data||c.attoEntro||""};
   c.iter=it;return c;
 }
