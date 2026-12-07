@@ -41,6 +41,7 @@ button,input,select{font:inherit;color:inherit}
 .chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;color:var(--soft);min-height:34px}
 .chip b{font-weight:600;color:var(--ink);margin-left:4px}
 .chip.on{background:var(--navy);border-color:var(--navy);color:#fff}.chip.on b{color:var(--gold)}
+.filters{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}.filters .chips{flex:1 1 300px}.collf{width:auto;flex:0 0 auto;min-height:34px;padding:5px 10px;font-size:13.5px;border-radius:999px}
 .note{font-size:12.5px;color:var(--muted);margin:2px 0 12px}
 .list{display:flex;flex-direction:column;gap:10px}
 .item{background:var(--card);border:1px solid var(--line);border-radius:14px}
@@ -112,10 +113,12 @@ body.locked{overflow:hidden}
 .lgcard .btn{margin-top:10px;min-height:46px}.lgmsg{min-height:20px;font-size:13px;margin:4px 0 0}
 .lglinks{display:flex;justify-content:center;font-size:13px}.lglinks a{color:var(--soft)}
 .scrim{position:fixed;inset:0;background:rgba(10,18,32,.45);z-index:40;display:none}.scrim.open{display:block}
-.modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:45;width:min(520px,94vw);max-height:88vh;overflow-y:auto;background:var(--card);border-radius:14px;padding:20px;display:none;box-shadow:0 30px 80px rgba(0,0,0,.3)}
+.modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:45;width:min(620px,94vw);max-height:88vh;overflow-y:auto;background:var(--card);border-radius:14px;padding:20px;display:none;box-shadow:0 30px 80px rgba(0,0,0,.3)}
 .modal.open{display:block}.modal h3{font:600 19px Spectral,serif;margin:0 0 12px}
 .mtop{display:flex;justify-content:space-between;align-items:center}.mclose{background:none;border:0;font-size:22px;cursor:pointer;color:var(--soft);width:40px;height:40px}
-.usrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.usbtn{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.usrow{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.usinfo{flex:1 1 300px}
+.vis{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}.vis label{font-size:13px}.vis select{margin-top:4px}
+.vedebox{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center}.vedebox[hidden],.collf[hidden]{display:none}.vedebox .sum{width:100%}.check.sm{min-height:30px;font-size:13px}.check.sm input{width:17px;height:17px}.vis .btn{align-self:flex-start}.usbtn{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.row2 .inp{flex:1 1 200px}
 </style>
 <script src="config.js"></script>
@@ -129,7 +132,7 @@ body.locked{overflow:hidden}
 </div></header>
 <main class="wrap">
   <form class="newbar" id="newbar"><input class="inp" id="newName" placeholder="Nome e cognome del cliente" autocomplete="off" aria-label="Nuovo nominativo"><button class="btn gold" type="submit">Crea</button><button class="btn" type="button" id="newCancel">Annulla</button></form>
-  <nav class="chips" id="chips" aria-label="Filtra per tappa"></nav>
+  <div class="filters"><select class="inp collf" id="collFilter" aria-label="Filtra per collaboratore" hidden></select><nav class="chips" id="chips" aria-label="Filtra per tappa"></nav></div>
   
   <div class="list" id="list"></div>
 </main>
@@ -148,7 +151,7 @@ body.locked{overflow:hidden}
   <p class="sum" style="text-align:center;font-size:12px">Password dimenticata? Chiedi all'amministratore di azzerarla.</p></form></div>
 <div class="scrim" id="scrim"></div>
 <div class="modal" id="usModal" role="dialog" aria-modal="true" aria-label="Utenti"><div class="mtop"><h3>Utenti</h3><button class="mclose" data-close aria-label="Chiudi">×</button></div>
-  <div id="usList"></div><p class="sum" style="margin-top:14px">Abilita un nuovo utente: poi apre il gestionale, preme «Primo accesso» e sceglie da solo la password.</p>
+  <div id="usList"></div><p class="sum" style="margin-top:14px">Abilita un nuovo utente: poi apre il gestionale, preme «Primo accesso» e sceglie da solo la password. Dopo averlo abilitato, imposta qui sopra quali pratiche vede.</p>
   <form class="row2" id="usAdd"><input class="inp" id="usNew" placeholder="es. mario.rossi" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Nuovo nome utente"><button class="btn gold" type="submit">Abilita</button></form></div>
 <div class="modal" id="pwModal" role="dialog" aria-modal="true" aria-label="Cambia password"><div class="mtop"><h3>Cambia password</h3><button class="mclose" data-close aria-label="Chiudi">×</button></div>
   <form id="pwForm"><div class="fields" style="grid-template-columns:1fr"><div class="f"><label for="pwNew1">Nuova password (min. 8 caratteri)</label><input class="inp" id="pwNew1" type="password" autocomplete="new-password"></div><div class="f"><label for="pwNew2">Ripeti nuova password</label><input class="inp" id="pwNew2" type="password" autocomplete="new-password"></div></div><div class="row2"><button class="btn gold" type="submit">Salva</button></div></form></div>
@@ -220,16 +223,21 @@ function blankIter(){return {campus:{done:false,data:"",num:""},banche:[{banca:"
 function blank(nome){return {id:"c_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),nome,collaboratore:"",agenzia:"",createdAt:Date.now(),updatedAt:Date.now(),iter:blankIter()};}
 
 let clients=[];
+const clientsAll=()=>clients;
 
 let filter="all",openId=null,query="";
+function pool(){return collFilter?clients.filter(c=>c.collaboratore===collFilter):clients;}
 function chips(){
+  const clients=pool();
   const counts=STEPS.map((_,i)=>clients.filter(c=>cur(c)===i).length);const fatte=clients.filter(c=>cur(c)===-1).length;
   const items=[["all","Tutte",clients.length]].concat(STEPS.map((s,i)=>[String(i),s.t,counts[i]]),[["done","Concluse",fatte]]);
+  const cf=$("#collFilter");if(cf){const opts=[...new Set(VIS.concat(clientsAll().map(c=>c.collaboratore).filter(Boolean)))];
+    cf.hidden=opts.length<2;cf.innerHTML=`<option value="">Tutti i collaboratori</option>`+opts.map(o=>`<option value="${esc(o)}" ${o===collFilter?"selected":""}>${esc(o)}</option>`).join("");}
   $("#chips").innerHTML=items.map(([k,t,n])=>`<button class="chip${filter===k?" on":""}" data-f="${k}" aria-pressed="${filter===k}">${esc(t)}<b>${n}</b></button>`).join("");
 }
 function visible(){
   const q=query.trim().toLowerCase();
-  return clients.filter(c=>{const i=cur(c);
+  return pool().filter(c=>{const i=cur(c);
     if(filter==="done"&&i!==-1)return false;if(filter!=="all"&&filter!=="done"&&String(i)!==filter)return false;
     if(!q)return true;
     const hay=[c.nome,c.agenzia,c.collaboratore,c.iter.perizia.perito,c.iter.incarico.notaio,...c.iter.banche.map(b=>b.banca)].join(" ").toLowerCase();return hay.includes(q);})
@@ -265,11 +273,12 @@ function stepBody(c,k){
     +`<div class="foot" style="margin-top:10px"><button class="btn sm" data-add="polizze">+ Aggiungi polizza</button><span class="tot">Totale polizze: <b>${t?eur(t):"—"}</b></span></div><div class="fields">${F("Polizze fatte","iter.polizze.done",c.iter.polizze.done,{type:"check"})}</div>`;}
   if(k==="atto")return `<div class="fields">${F("Atto fatto","iter.atto.done",c.iter.atto.done,{type:"check"})}${F("Data atto","iter.atto.data",c.iter.atto.data,{type:"date"})}</div>`;
 }
+function collOptions(cur){const base=PROF.tutti||!VIS.length?[""].concat(Object.keys(COLLAB)):VIS.slice();if(cur&&!base.includes(cur))base.push(cur);return base;}
 function agHint(v){const a=AG_BY[String(v||"").trim().toLowerCase()];return a&&(a.tel||a.mail)?[a.tel,a.mail].filter(Boolean).join(" · "):"";}
 function bodyHTML(c){
   const steps=STEPS.map((s,i)=>{const v=s.st(c);return `<li class="step${v===2?" done":v===1?" wip":""}" data-step="${s.k}"><span class="num">${v===2?"✓":i+1}</span><div>
     <div class="st"><h3>${esc(s.t)}</h3><span class="badge">${v===2?"Fatto":v===1?"In corso":"Da fare"}</span></div><p class="sum">${esc(s.sum(c))}</p>${stepBody(c,s.k)}</div></li>`}).join("");
-  return `<div class="head2">${F("Nominativo","nome",c.nome)}${F("Collaboratore","collaboratore",c.collaboratore,{type:"select",options:[""].concat(Object.keys(COLLAB))})}<div>${F("Agenzia / provenienza","agenzia",c.agenzia,{list:"dlAgenzie",ph:"Scegli o scrivi"})}<p class="sum" data-aghint>${esc(agHint(c.agenzia))}</p></div></div>
+  return `<div class="head2">${F("Nominativo","nome",c.nome)}${F("Collaboratore","collaboratore",c.collaboratore,{type:"select",options:collOptions(c.collaboratore)})}<div>${F("Agenzia / provenienza","agenzia",c.agenzia,{list:"dlAgenzie",ph:"Scegli o scrivi"})}<p class="sum" data-aghint>${esc(agHint(c.agenzia))}</p></div></div>
    <ol class="steps">${steps}</ol>
    <div class="foot"><span class="tot">Creato il ${new Date(c.createdAt).toLocaleDateString("it-IT")}</span><button class="btn sm danger" data-delclient="1">Elimina nominativo</button></div>`;
 }
@@ -303,12 +312,13 @@ $("#list").addEventListener("input",e=>{const p=e.target.dataset.p;if(!p)return;
   if(p==="agenzia"){const h=e.target.closest(".item").querySelector("[data-aghint]");if(h)h.textContent=agHint(c.agenzia);}
   changed(c);refreshItem(c.id);});
 $("#list").addEventListener("change",e=>{if(e.target.tagName==="SELECT"&&/esito/.test(e.target.dataset.p||"")){render();}});
+$("#collFilter").addEventListener("change",e=>{collFilter=e.target.value;render();});
 $("#chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;filter=b.dataset.f;render();});
 $("#q").addEventListener("input",e=>{query=e.target.value;render();});
 $("#addBtn").addEventListener("click",()=>{$("#newbar").classList.add("open");$("#newName").focus();});
 $("#newCancel").addEventListener("click",()=>{$("#newbar").classList.remove("open");$("#newName").value="";});
 $("#newbar").addEventListener("submit",e=>{e.preventDefault();const n=$("#newName").value.trim();if(!n){$("#newName").focus();return;}
-  const c=blank(n);clients.unshift(c);openId=c.id;filter="all";$("#newName").value="";$("#newbar").classList.remove("open");render();changed(c);toast("Nominativo creato");});
+  const c=blank(n);c.collaboratore=PROF.collaboratore||(VIS.length===1?VIS[0]:"");clients.unshift(c);openId=c.id;filter="all";$("#newName").value="";$("#newbar").classList.remove("open");render();changed(c);toast("Nominativo creato");});
 /* ---- tendine ---- */
 let CB=null;
 function cbOpen(box,all){if(CB&&CB.box!==box)cbClose();CB={box,all,act:-1};box.classList.add("open");box.querySelector("input").setAttribute("aria-expanded","true");cbDraw();}
@@ -338,7 +348,7 @@ const BASE=String(CFG.baseEmail||(CFG.b?atob(CFG.b):"")).trim().toLowerCase();
 const normU=u=>String(u||"").trim().toLowerCase();
 const validU=u=>/^[a-z0-9._-]{2,40}$/.test(u);
 const toEmail=u=>BASE.split("@")[0]+"+"+normU(u)+"@"+BASE.split("@")[1];
-let SB=null,ME=null,IS_ADMIN=false,_chan=null,_subOnce=false,_lastLoad=0,_mode="login",_pending=0;
+let SB=null,ME=null,IS_ADMIN=false,PROF={collaboratore:"",vede:[],tutti:false},VIS=[],collFilter="",_chan=null,_subOnce=false,_lastLoad=0,_mode="login",_pending=0;
 const _synced=new Map(),_timers=new Map();
 
 /* --- dal vecchio gestionale alle 9 tappe (i dati vecchi restano nel record) --- */
@@ -381,7 +391,7 @@ async function saveClient(id){
   const j=JSON.stringify(c);if(_synced.get(id)===j){if(!_pending&&!_timers.size)setSync("ok");return;}
   _pending++;
   try{sbOk(await SB.from("clienti").upsert({id,data:JSON.parse(j),updated_at:new Date().toISOString()}));_synced.set(id,j);_pending--;if(!_pending&&!_timers.size)setSync("ok");}
-  catch(e){_pending--;setSync(navigator.onLine===false?"offline":"err",e);_timers.set(id,setTimeout(()=>saveClient(id),5000));}
+  catch(e){_pending--;if(/row-level security|violates/i.test(String(e&&e.message))){setSync("err",{message:itErr(e)});toast(itErr(e));return;}setSync(navigator.onLine===false?"offline":"err",e);_timers.set(id,setTimeout(()=>saveClient(id),5000));}
 }
 async function removeClient(id){clearTimeout(_timers.get(id));_timers.delete(id);_synced.delete(id);if(!SB)return;
   try{sbOk(await SB.from("clienti").delete().eq("id",id));setSync("ok");}catch(e){setSync("err",e);toast("Eliminazione non riuscita, ricarica la pagina");}}
@@ -431,10 +441,14 @@ function itErr(e){const m=String(e&&e.message||e||"");
   if(/should be different/i.test(m))return "La nuova password deve essere diversa da quella vecchia";
   if(/password/i.test(m)&&/(at least|weak|short)/i.test(m))return "Password troppo debole: usa almeno 8 caratteri, con lettere e numeri";
   if(/fetch|network/i.test(m))return "Connessione assente: controlla internet";
+  if(/row-level security|violates/i.test(m))return "Non hai il permesso per le pratiche di questo collaboratore";
   return m||"Errore, riprova";}
 async function checkMember(){const r=await SB.rpc("is_membro");if(r.error)throw r.error;
   if(!r.data){await SB.auth.signOut();throw new Error("Questo utente non è abilitato al gestionale: chiedi all'amministratore.");}
-  const a=await SB.rpc("is_admin");IS_ADMIN=!!a.data;}
+  const a=await SB.rpc("is_admin");IS_ADMIN=!!a.data;
+  const p=await SB.rpc("mio_profilo");const pr=(p.data&&p.data[0])||{};
+  PROF={collaboratore:String(pr.collaboratore||"").toUpperCase(),vede:(pr.vede||[]).map(x=>String(x).toUpperCase()),tutti:!!pr.tutti};
+  VIS=PROF.tutti?Object.keys(COLLAB):[...new Set([PROF.collaboratore,...PROF.vede].filter(Boolean))];collFilter="";}
 async function doLogin(e){e.preventDefault();
   if(!SB){loginMsg("Configurazione mancante: il collegamento all'archivio non è stato impostato.",true);return;}
   const u=normU($("#lgUser").value),pw=$("#lgPw").value;
@@ -453,7 +467,7 @@ async function doLogin(e){e.preventDefault();
       await checkMember();$("#lgPw").value="";$("#lgPw2").value="";enterApp(ses);toast("Accesso creato");}
   }catch(err){loginMsg(itErr(err),true);}finally{$("#lgBtn").disabled=false;}}
 function enterApp(session){if(!session||!session.user)return;
-  ME=(String(session.user.email||"").split("@")[0].split("+")[1])||"utente";$("#whoami").textContent=ME;$("#usersWrap").style.display=IS_ADMIN?"inline":"none";
+  ME=(String(session.user.email||"").split("@")[0].split("+")[1])||"utente";$("#whoami").textContent=ME+(PROF.tutti?" · vedi tutte le pratiche":VIS.length?" · vedi le pratiche di "+VIS.join(", "):"");$("#usersWrap").style.display=IS_ADMIN?"inline":"none";
   $("#login").classList.remove("open");document.body.classList.remove("locked");loginMsg("");
   if(_lastLoad)return;setSync("loading");$("#list").innerHTML=`<div class="empty"><p>Carico le pratiche…</p></div>`;loadAll();subscribeLive();}
 async function logout(){await flushAll();try{if(_chan){await SB.removeChannel(_chan);_chan=null;_subOnce=false;}await SB.auth.signOut();}catch(e){}
@@ -466,8 +480,20 @@ function ask(text,okLabel){return new Promise(res=>{$("#askText").textContent=te
   const done=v=>{closeModals();$("#askOk").onclick=$("#askNo").onclick=null;res(v);};$("#askOk").onclick=()=>done(true);$("#askNo").onclick=()=>done(false);});}
 async function renderUsers(){const box=$("#usList");box.innerHTML='<p class="sum">Carico…</p>';
   const r=await SB.rpc("elenco_utenti");if(r.error){box.innerHTML="";toast(itErr(r.error));return;}
-  box.innerHTML=(r.data||[]).map(x=>`<div class="usrow"><div><b>${esc(x.username)}</b>${x.admin?' <span class="badge">amministratore</span>':""}${x.username===ME?' <small>(tu)</small>':""}<div class="sum" style="color:${x.attivo?"var(--ok)":"var(--wip)"}">${x.attivo?"password creata":"in attesa del primo accesso"}</div></div>
-    <div class="usbtn">${x.username!==ME&&x.attivo?`<button class="btn sm" data-reset="${esc(x.username)}">Azzera password</button>`:""}${x.username!==ME?`<button class="btn sm danger" data-rmu="${esc(x.username)}">Rimuovi</button>`:""}</div></div>`).join("");}
+  const names=Object.keys(COLLAB);
+  box.innerHTML=(r.data||[]).map(x=>{const vede=(x.vede||[]).map(v=>String(v).toUpperCase()),col=String(x.collaboratore||"").toUpperCase();
+    return `<div class="usrow" data-u="${esc(x.username)}"><div class="usinfo"><div><b>${esc(x.username)}</b>${x.admin?' <span class="badge">amministratore</span>':""}${x.username===ME?' <small>(tu)</small>':""}</div>
+      <div class="sum" style="color:${x.attivo?"var(--ok)":"var(--wip)"}">${x.attivo?"password creata":"in attesa del primo accesso"}</div>
+      <div class="vis"><label>È il collaboratore <select class="inp uscol">${[""].concat(names).map(n=>`<option value="${n}" ${n===col?"selected":""}>${n||"— nessuno —"}</option>`).join("")}</select></label>
+        <label class="check sm"><input type="checkbox" class="ustutti" ${x.tutti?"checked":""}> Vede tutte le pratiche</label>
+        <div class="vedebox" ${x.tutti?"hidden":""}><span class="sum">Vede anche le pratiche di:</span>${names.map(n=>`<label class="check sm"><input type="checkbox" class="usvede" value="${n}" ${vede.includes(n)?"checked":""}> ${n}</label>`).join("")}</div>
+        <button class="btn sm gold ussave">Salva regole</button></div></div>
+      <div class="usbtn">${x.username!==ME&&x.attivo?`<button class="btn sm" data-reset="${esc(x.username)}">Azzera password</button>`:""}${x.username!==ME?`<button class="btn sm danger" data-rmu="${esc(x.username)}">Rimuovi</button>`:""}</div></div>`;}).join("");}
+$("#usList").addEventListener("change",e=>{if(e.target.classList.contains("ustutti")){const vb=e.target.closest(".usrow").querySelector(".vedebox");vb.hidden=e.target.checked;}});
+$("#usList").addEventListener("click",async e=>{const b=e.target.closest(".ussave");if(!b)return;const row=b.closest(".usrow"),u=row.dataset.u;
+  const body={collaboratore:row.querySelector(".uscol").value||null,tutti:row.querySelector(".ustutti").checked,vede:[...row.querySelectorAll(".usvede:checked")].map(i=>i.value)};
+  b.disabled=true;const r=await SB.from("membri").update(body).eq("username",u);b.disabled=false;
+  if(r.error){toast(itErr(r.error));return;}toast(u===ME?"Regole salvate: ricarico la pagina":"Regole di "+u+" salvate");if(u===ME)setTimeout(()=>location.reload(),900);});
 $("#usList").addEventListener("click",async e=>{const rs=e.target.closest("[data-reset]"),rm=e.target.closest("[data-rmu]");if(!rs&&!rm)return;const u=(rs||rm).dataset[rs?"reset":"rmu"];
   if(rs){$("#usModal").classList.remove("open");const ok=await ask(`Azzerare la password di "${u}"? Dovrà rifare il «Primo accesso».`,"Azzera");openModal("#usModal");if(!ok)return;const r=await SB.rpc("azzera_accesso",{u});toast(r.error?itErr(r.error):"Password azzerata");}
   else{$("#usModal").classList.remove("open");const ok=await ask(`Rimuovere l'utente "${u}"? Non potrà più entrare.`,"Rimuovi");openModal("#usModal");if(!ok)return;const r=await SB.rpc("rimuovi_utente",{u});toast(r.error?itErr(r.error):"Utente rimosso");}
