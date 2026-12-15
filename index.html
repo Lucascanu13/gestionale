@@ -205,8 +205,8 @@ const LISTS={
 const STEP_COL={campus:"#2f6fb5",banca:"#7a4fb0",perizia:"#c2560c",conto:"#0f8a8a",dd:"#a67c00",incarico:"#b83280",rnp:"#5b6b2f",polizze:"#c0392b",atto:"#16233a"};
 const STEPS=[
  {k:"campus",t:"Campus",
-  st:c=>c.iter.campus.done?2:(c.iter.campus.data||c.iter.campus.num?1:0),
-  sum:c=>(c.iter.campus.done?`Firmato${c.iter.campus.data?" il "+fmtD(c.iter.campus.data):""}${c.iter.campus.num?" · n° "+c.iter.campus.num:""}`:"Da firmare")+(num(c.mediazione)?" · mediazione "+eur(c.mediazione):"")},
+  st:c=>c.iter.campus.done?2:(c.iter.campus.data?1:0),
+  sum:c=>(c.iter.campus.done?`Firmato${c.iter.campus.data?" il "+fmtD(c.iter.campus.data):""}`:"Da firmare")+(num(c.mediazione)?" · mediazione "+eur(c.mediazione):"")},
  {k:"banca",t:"Banca",
   st:c=>c.iter.banche.some(b=>b.esito==="Deliberata")?2:(c.iter.banche.some(b=>b.banca)?1:0),
   sum:c=>{const d=c.iter.banche.find(b=>b.esito==="Deliberata")||c.iter.banche.find(b=>b.banca);if(!d)return "Nessuna banca ancora";
@@ -285,7 +285,7 @@ const F=(label,path,val,opt={})=>{
   return `<div class="f"><label for="${id}">${esc(label)}</label><input class="inp" id="${id}" data-p="${path}" type="${opt.type||"text"}" ${opt.list?`list="${opt.list}"`:""} ${opt.mode?`inputmode="${opt.mode}"`:""} placeholder="${esc(opt.ph||"")}" value="${esc(val)}"></div>`;
 };
 function stepBody(c,k){
-  if(k==="campus")return `<div class="fields">${F("Campus firmato","iter.campus.done",c.iter.campus.done,{type:"check"})}${F("Data firma","iter.campus.data",c.iter.campus.data,{type:"date"})}${F("N° Campus","iter.campus.num",c.iter.campus.num)}${F("Mediazione (€)","mediazione",c.mediazione,{mode:"decimal",ph:"es. 3000"})}</div>`;
+  if(k==="campus")return `<div class="fields">${F("Campus firmato","iter.campus.done",c.iter.campus.done,{type:"check"})}${F("Data firma","iter.campus.data",c.iter.campus.data,{type:"date"})}${F("Mediazione (€)","mediazione",c.mediazione,{mode:"decimal",ph:"es. 3000"})}</div>`;
   if(k==="banca")return c.iter.banche.map((b,j)=>`<div class="sub"><div class="subtop"><span>Banca ${j+1}${b.esito?` · <span class="esito-${esc(b.esito.split(" ")[0])}">${esc(b.esito)}</span>`:""}</span>${c.iter.banche.length>1?`<button class="btn sm danger" data-del="iter.banche.${j}">Rimuovi</button>`:""}</div>
      <div class="fields">${F("Banca",`iter.banche.${j}.banca`,b.banca,{list:"dlBanche",ph:"Scegli o scrivi"})}${F("Com'è andata",`iter.banche.${j}.esito`,b.esito,{type:"select",options:ESITI})}${F("Importo mutuo (€)",`iter.banche.${j}.importo`,b.importo,{mode:"numeric",ph:"es. 180000"})}${F("Tasso (%)",`iter.banche.${j}.tasso`,b.tasso,{mode:"decimal",ph:"es. 3,10"})}${F("Durata (anni)",`iter.banche.${j}.durata`,b.durata,{mode:"numeric",ph:"es. 30"})}</div></div>`).join("")+`<button class="btn sm" data-add="banche" style="margin-top:10px">+ Aggiungi un'altra banca</button>`;
   if(k==="perizia")return `<div class="fields">${F("Perizia fatta","iter.perizia.done",c.iter.perizia.done,{type:"check"})}${F("Data perizia","iter.perizia.data",c.iter.perizia.data,{type:"date"})}${F("Perito","iter.perizia.perito",c.iter.perizia.perito,{list:"dlPeriti",ph:"Scegli o scrivi"})}</div>`;
