@@ -148,7 +148,7 @@ body.locked{overflow:hidden}
   <form class="newbar" id="newbar"><input class="inp" id="newName" placeholder="Nome e cognome del cliente" autocomplete="off" aria-label="Nuovo nominativo"><button class="btn gold" type="submit">Crea</button><button class="btn" type="button" id="newCancel">Annulla</button></form>
   <div class="filters"><select class="inp collf" id="sortBy" aria-label="Ordina"><option value="alfa">Ordine: alfabetico</option><option value="campus">Ordine: data Campus (più recenti)</option><option value="campus-old">Ordine: data Campus (più vecchi)</option><option value="tappa">Ordine: per tappa</option></select><select class="inp collf" id="collFilter" aria-label="Filtra per collaboratore" hidden></select><nav class="chips" id="chips" aria-label="Filtra per tappa"></nav></div>
   
-  <details class="conti" id="conti"><summary><span>Conteggi e fatturato</span><b id="contiTot"></b></summary>
+  <details class="conti" id="conti"><summary><span>Payin e fatturato</span><b id="contiTot"></b></summary>
     <div class="seg3" id="contaMode" role="group" aria-label="Quali pratiche contare"><button data-m="tutte" class="on">Tutte le pratiche</button><button data-m="atto">Solo atto fatto</button><button data-m="corso">Non ancora ad atto</button></div>
     <div id="contiBody"></div></details>
   <div class="list" id="list"></div>
@@ -317,11 +317,11 @@ function conti(){
   const rows=keys.map(k=>{const x=g[k],p=PROVV[k];return `<tr><td>${esc(k||"Senza collaboratore")}</td><td class="r">${x.n}</td><td class="r">${eur(x.med)||"0 €"}</td><td class="r">${p?p.pct+"%":"—"}</td><td class="r"><b>${p?eur(x.med*p.pct/100)||"0 €":"—"}</b></td></tr>`;}).join("");
   let mio="";const me=PROVV[PROF.collaboratore];
   if(me){const mine=(g[PROF.collaboratore]||{med:0}).med*me.pct/100;let extra=0,lines="";
-    Object.entries(me.su||{}).forEach(([k,p])=>{const v=(g[k]||{med:0}).med*p/100;extra+=v;lines+=`<div class="kv"><span>${p}% sulle pratiche di ${esc(k)} <small>(${eur((g[k]||{med:0}).med)||"0 €"} di mediazioni)</small></span><b>${eur(v)||"0 €"}</b></div>`;});
-    mio=`<div class="mio"><h4>Il tuo guadagno</h4><div class="kv"><span>Il tuo payin (${me.pct}% delle tue mediazioni)</span><b>${eur(mine)||"0 €"}</b></div>${lines}<div class="kv tot"><span>Totale</span><b>${eur(mine+extra)||"0 €"}</b></div></div>`;}
-  box.innerHTML=`<div class="kpis"><div><small>Fatturato (mediazioni)</small><b>${eur(tot)||"0 €"}</b></div><div><small>Pratiche contate</small><b>${n}</b></div>${me?`<div><small>Il tuo totale</small><b>${eur((g[PROF.collaboratore]||{med:0}).med*me.pct/100+Object.entries(me.su||{}).reduce((s,[k,p])=>s+(g[k]||{med:0}).med*p/100,0))||"0 €"}</b></div>`:""}</div>
+    Object.entries(me.su||{}).forEach(([k,p])=>{const v=(g[k]||{med:0}).med*p/100;extra+=v;lines+=`<div class="kv"><span>${p}% sulle pratiche di ${esc(k)} <small>(${eur((g[k]||{med:0}).med)||"0 €"} di payin)</small></span><b>${eur(v)||"0 €"}</b></div>`;});
+    mio=`<div class="mio"><h4>Il tuo fatturato</h4><div class="kv"><span>Il tuo fatturato (${me.pct}% delle tue mediazioni)</span><b>${eur(mine)||"0 €"}</b></div>${lines}<div class="kv tot"><span>Fatturato totale</span><b>${eur(mine+extra)||"0 €"}</b></div></div>`;}
+  box.innerHTML=`<div class="kpis"><div><small>Payin (totale mediazioni)</small><b>${eur(tot)||"0 €"}</b></div><div><small>Pratiche contate</small><b>${n}</b></div>${me?`<div><small>Il tuo fatturato totale</small><b>${eur((g[PROF.collaboratore]||{med:0}).med*me.pct/100+Object.entries(me.su||{}).reduce((s,[k,p])=>s+(g[k]||{med:0}).med*p/100,0))||"0 €"}</b></div>`:""}</div>
     ${mio}
-    <div class="scroll"><table class="ctab"><thead><tr><th>Collaboratore</th><th class="r">Pratiche</th><th class="r">Mediazioni</th><th class="r">Payin %</th><th class="r">Payin</th></tr></thead><tbody>${rows||`<tr><td colspan="5">Nessuna pratica</td></tr>`}</tbody></table></div>
+    <div class="scroll"><table class="ctab"><thead><tr><th>Collaboratore</th><th class="r">Pratiche</th><th class="r">Payin (mediazioni)</th><th class="r">% fatturato</th><th class="r">Fatturato</th></tr></thead><tbody>${rows||`<tr><td colspan="5">Nessuna pratica</td></tr>`}</tbody></table></div>
     ${senza?`<p class="sum">${senza} ${senza>1?"pratiche":"pratica"} senza mediazione indicata (contano 0 €).</p>`:""}
     ${collFilter?`<p class="sum">Stai guardando solo le pratiche di ${esc(collFilter)}.</p>`:""}`;
 }
