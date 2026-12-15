@@ -41,6 +41,11 @@ button,input,select{font:inherit;color:inherit}
 .chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;color:var(--soft);min-height:34px}
 .chip b{font-weight:600;color:var(--ink);margin-left:4px}
 .chip.on{background:var(--navy);border-color:var(--navy);color:#fff}.chip.on b{color:var(--gold)}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--line);margin:0 0 14px;scrollbar-width:thin}
+.tab{flex:none;display:flex;align-items:center;gap:2px;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;padding:12px 16px 10px;font:600 15px Inter;color:var(--muted);cursor:pointer;min-height:46px}
+.tab b{font-weight:600;font-size:12px;background:var(--line);color:var(--soft);border-radius:999px;padding:1px 8px;margin-left:8px}
+.tab.on{color:var(--ink);border-bottom-color:var(--gold)}.tab.on b{background:var(--navy);color:#fff}
+.tab:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 .filters{display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap}.filters .chips{flex:1 1 100%}.filters .inp.collf{width:auto;max-width:100%;flex:0 1 auto}.collf{width:auto;flex:0 0 auto;min-height:34px;padding:5px 10px;font-size:13.5px;border-radius:999px}
 .conti{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:4px 0 14px;padding:0 16px}
 .conti summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 0;cursor:pointer;font-weight:600;list-style:none}
@@ -146,7 +151,8 @@ body.locked{overflow:hidden}
 </div></header>
 <main class="wrap">
   <form class="newbar" id="newbar"><input class="inp" id="newName" placeholder="Nome e cognome del cliente" autocomplete="off" aria-label="Nuovo nominativo"><button class="btn gold" type="submit">Crea</button><button class="btn" type="button" id="newCancel">Annulla</button></form>
-  <div class="filters"><select class="inp collf" id="sortBy" aria-label="Ordina"><option value="alfa">Ordine: alfabetico</option><option value="campus">Ordine: data Campus (più recenti)</option><option value="campus-old">Ordine: data Campus (più vecchi)</option><option value="tappa">Ordine: per tappa</option></select><select class="inp collf" id="collFilter" aria-label="Filtra per collaboratore" hidden></select><nav class="chips" id="chips" aria-label="Filtra per tappa"></nav></div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Pratiche per collaboratore" hidden></nav>
+  <div class="filters"><select class="inp collf" id="sortBy" aria-label="Ordina"><option value="alfa">Ordine: alfabetico</option><option value="campus">Ordine: data Campus (più recenti)</option><option value="campus-old">Ordine: data Campus (più vecchi)</option><option value="tappa">Ordine: per tappa</option></select><nav class="chips" id="chips" aria-label="Filtra per tappa"></nav></div>
   
   <details class="conti" id="conti"><summary><span>Payin e fatturato</span><b id="contiTot"></b></summary>
     <div class="seg3" id="contaMode" role="group" aria-label="Quali pratiche contare"><button data-m="tutte" class="on">Tutte le pratiche</button><button data-m="atto">Solo atto fatto</button><button data-m="corso">Non ancora ad atto</button></div>
@@ -247,13 +253,20 @@ let clients=[];
 const clientsAll=()=>clients;
 
 let filter="all",openId=null,query="",sortBy=(()=>{try{return localStorage.getItem("gc-sort")||"alfa"}catch(e){return "alfa"}})(),contaMode="tutte";
+function tabList(){const own=PROF.collaboratore;const others=[...new Set(VIS.concat(clients.map(c=>c.collaboratore).filter(Boolean)))].filter(k=>k!==own);
+  const t=[];if(PROF.tutti)t.push({k:"",l:"Tutte le pratiche"});if(own&&(VIS.includes(own)||PROF.tutti))t.push({k:own,l:"Le mie pratiche"});
+  others.sort().forEach(k=>t.push({k,l:"Pratiche di "+k.charAt(0)+k.slice(1).toLowerCase()}));return t;}
+function tabsDraw(){const nav=$("#tabs");if(!nav)return;const t=tabList();
+  if(t.length<2){nav.hidden=true;return;}
+  if(!t.some(x=>x.k===collFilter))collFilter=t[0].k;
+  nav.hidden=false;nav.innerHTML=t.map(x=>{const n=x.k?clients.filter(c=>c.collaboratore===x.k).length:clients.length;const col=COLLAB[x.k]||"var(--gold)";
+    return `<button role="tab" class="tab${x.k===collFilter?" on":""}" data-k="${esc(x.k)}" aria-selected="${x.k===collFilter}"><i class="cdot" style="background:${col}"></i>${esc(x.l)}<b>${n}</b></button>`;}).join("");}
 function pool(){return collFilter?clients.filter(c=>c.collaboratore===collFilter):clients;}
 function chips(){
   const clients=pool();
   const counts=STEPS.map((_,i)=>clients.filter(c=>cur(c)===i).length);const fatte=clients.filter(c=>cur(c)===-1).length;
   const items=[["all","Tutte",clients.length]].concat(STEPS.map((s,i)=>[String(i),s.t,counts[i]]),[["done","Concluse",fatte]]);
-  const cf=$("#collFilter");if(cf){const opts=[...new Set(VIS.concat(clientsAll().map(c=>c.collaboratore).filter(Boolean)))];
-    cf.hidden=opts.length<2;cf.innerHTML=`<option value="">Tutti i collaboratori</option>`+opts.map(o=>`<option value="${esc(o)}" ${o===collFilter?"selected":""}>${esc(o)}</option>`).join("");}
+  tabsDraw();
   $("#chips").innerHTML=items.map(([k,t,n])=>{const st=STEPS[+k];const dot=st?`<i class="cdot" style="background:${STEP_COL[st.k]}"></i>`:"";return `<button class="chip${filter===k?" on":""}" data-f="${k}" aria-pressed="${filter===k}">${dot}${esc(t)}<b>${n}</b></button>`}).join("");
 }
 function visible(){
@@ -316,14 +329,19 @@ function conti(){
   const keys=Object.keys(g).sort((a,b)=>(a===PROF.collaboratore?-1:b===PROF.collaboratore?1:0)||(!a?1:!b?-1:a.localeCompare(b)));
   const rows=keys.map(k=>{const x=g[k],p=PROVV[k];return `<tr><td>${esc(k||"Senza collaboratore")}</td><td class="r">${x.n}</td><td class="r">${eur(x.med)||"0 €"}</td><td class="r">${p?p.pct+"%":"—"}</td><td class="r"><b>${p?eur(x.med*p.pct/100)||"0 €":"—"}</b></td></tr>`;}).join("");
   let mio="";const me=PROVV[PROF.collaboratore];
-  if(me){const mine=(g[PROF.collaboratore]||{med:0}).med*me.pct/100;let extra=0,lines="";
+  const all=clients.filter(c=>contaMode==="tutte"||(contaMode==="atto"?c.iter.atto.done:!c.iter.atto.done));
+  const gAll={};all.forEach(c=>{const k=c.collaboratore||"";(gAll[k]=gAll[k]||{med:0}).med+=num(c.mediazione);});
+  const showMine=me&&(!collFilter||collFilter===PROF.collaboratore);
+  const quota=me&&collFilter&&collFilter!==PROF.collaboratore&&me.su&&me.su[collFilter];
+  if(quota){const v=(g[collFilter]||{med:0}).med*quota/100;mio=`<div class="mio"><h4>La tua quota su queste pratiche</h4><div class="kv"><span>${quota}% del payin di ${esc(collFilter)}</span><b>${eur(v)||"0 €"}</b></div><p class="sum">Compare anche nel tuo fatturato totale, nella scheda «Le mie pratiche».</p></div>`;}
+  if(showMine){const g=gAll;const mine=(g[PROF.collaboratore]||{med:0}).med*me.pct/100;let extra=0,lines="";
     Object.entries(me.su||{}).forEach(([k,p])=>{const v=(g[k]||{med:0}).med*p/100;extra+=v;lines+=`<div class="kv"><span>${p}% sulle pratiche di ${esc(k)} <small>(${eur((g[k]||{med:0}).med)||"0 €"} di payin)</small></span><b>${eur(v)||"0 €"}</b></div>`;});
     mio=`<div class="mio"><h4>Il tuo fatturato</h4><div class="kv"><span>Il tuo fatturato (${me.pct}% delle tue mediazioni)</span><b>${eur(mine)||"0 €"}</b></div>${lines}<div class="kv tot"><span>Fatturato totale</span><b>${eur(mine+extra)||"0 €"}</b></div></div>`;}
-  box.innerHTML=`<div class="kpis"><div><small>Payin (totale mediazioni)</small><b>${eur(tot)||"0 €"}</b></div><div><small>Pratiche contate</small><b>${n}</b></div>${me?`<div><small>Il tuo fatturato totale</small><b>${eur((g[PROF.collaboratore]||{med:0}).med*me.pct/100+Object.entries(me.su||{}).reduce((s,[k,p])=>s+(g[k]||{med:0}).med*p/100,0))||"0 €"}</b></div>`:""}</div>
+  box.innerHTML=`<div class="kpis"><div><small>Payin (totale mediazioni)</small><b>${eur(tot)||"0 €"}</b></div><div><small>Pratiche contate</small><b>${n}</b></div>${showMine?`<div><small>Il tuo fatturato totale</small><b>${eur((gAll[PROF.collaboratore]||{med:0}).med*me.pct/100+Object.entries(me.su||{}).reduce((s,[k,p])=>s+(gAll[k]||{med:0}).med*p/100,0))||"0 €"}</b></div>`:""}</div>
     ${mio}
     <div class="scroll"><table class="ctab"><thead><tr><th>Collaboratore</th><th class="r">Pratiche</th><th class="r">Payin (mediazioni)</th><th class="r">% fatturato</th><th class="r">Fatturato</th></tr></thead><tbody>${rows||`<tr><td colspan="5">Nessuna pratica</td></tr>`}</tbody></table></div>
     ${senza?`<p class="sum">${senza} ${senza>1?"pratiche":"pratica"} senza mediazione indicata (contano 0 €).</p>`:""}
-    ${collFilter?`<p class="sum">Stai guardando solo le pratiche di ${esc(collFilter)}.</p>`:""}`;
+`;
 }
 function render(){
   chips();conti();const v=visible();
@@ -358,13 +376,13 @@ $("#list").addEventListener("change",e=>{if(e.target.tagName==="SELECT"&&/esito/
 $("#sortBy").value=sortBy;
 $("#contaMode").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;contaMode=b.dataset.m;$("#contaMode").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));conti();});
 $("#sortBy").addEventListener("change",e=>{sortBy=e.target.value;try{localStorage.setItem("gc-sort",sortBy)}catch(_){}render();});
-$("#collFilter").addEventListener("change",e=>{collFilter=e.target.value;render();});
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;collFilter=b.dataset.k;openId=null;filter="all";try{localStorage.setItem("gc-tab",collFilter)}catch(_){}render();window.scrollTo({top:0});});
 $("#chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;filter=b.dataset.f;render();});
 $("#q").addEventListener("input",e=>{query=e.target.value;render();});
 $("#addBtn").addEventListener("click",()=>{$("#newbar").classList.add("open");$("#newName").focus();});
 $("#newCancel").addEventListener("click",()=>{$("#newbar").classList.remove("open");$("#newName").value="";});
 $("#newbar").addEventListener("submit",e=>{e.preventDefault();const n=$("#newName").value.trim();if(!n){$("#newName").focus();return;}
-  const c=blank(n);c.collaboratore=PROF.collaboratore||(VIS.length===1?VIS[0]:"");clients.unshift(c);openId=c.id;filter="all";$("#newName").value="";$("#newbar").classList.remove("open");render();changed(c);toast("Nominativo creato");});
+  const c=blank(n);c.collaboratore=collFilter||PROF.collaboratore||(VIS.length===1?VIS[0]:"");clients.unshift(c);openId=c.id;filter="all";$("#newName").value="";$("#newbar").classList.remove("open");render();changed(c);toast("Nominativo creato");});
 /* ---- tendine ---- */
 let CB=null;
 function cbOpen(box,all){if(CB&&CB.box!==box)cbClose();CB={box,all,act:-1};box.classList.add("open");box.querySelector("input").setAttribute("aria-expanded","true");cbDraw();}
@@ -494,7 +512,7 @@ async function checkMember(){const r=await SB.rpc("is_membro");if(r.error)throw 
   const a=await SB.rpc("is_admin");IS_ADMIN=!!a.data;
   const p=await SB.rpc("mio_profilo");const pr=(p.data&&p.data[0])||{};
   PROF={collaboratore:String(pr.collaboratore||"").toUpperCase(),vede:(pr.vede||[]).map(x=>String(x).toUpperCase()),tutti:!!pr.tutti};
-  VIS=PROF.tutti?Object.keys(COLLAB):[...new Set([PROF.collaboratore,...PROF.vede].filter(Boolean))];collFilter="";}
+  VIS=PROF.tutti?Object.keys(COLLAB):[...new Set([PROF.collaboratore,...PROF.vede].filter(Boolean))];collFilter=(()=>{try{const v=localStorage.getItem("gc-tab");return v===null?(PROF.collaboratore||""):v}catch(e){return PROF.collaboratore||""}})();}
 async function doLogin(e){e.preventDefault();
   if(!SB){loginMsg("Configurazione mancante: il collegamento all'archivio non è stato impostato.",true);return;}
   const u=normU($("#lgUser").value),pw=$("#lgPw").value;
