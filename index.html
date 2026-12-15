@@ -84,11 +84,13 @@ button,input,select{font:inherit;color:inherit}
 .body{display:none;border-top:1px solid var(--line);padding:6px 16px 16px}.item.open .body{display:block}
 .head2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:10px 0 4px}
 .steps{list-style:none;margin:8px 0 0;padding:0;position:relative}
-.step{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px dashed var(--line)}
-.step:last-child{border-bottom:0}
-.num{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:13px;background:var(--bg);border:1px solid var(--line);color:var(--soft)}
-.step.done .num{background:var(--ok);border-color:var(--ok);color:#fff}
-.step.wip .num{background:var(--wipbg);border-color:var(--wip);color:var(--wip)}
+.step{--sc:#7c879a;display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:12px 14px 14px 12px;margin:0 0 10px;border:1px solid color-mix(in srgb,var(--sc) 28%,var(--line));border-left:5px solid var(--sc);border-radius:12px;background:color-mix(in srgb,var(--sc) 7%,var(--card))}
+.step:last-child{margin-bottom:0}
+.step .st h3{color:light-dark(color-mix(in srgb,var(--sc) 85%,#16233a),color-mix(in srgb,var(--sc) 45%,#fff))}
+.step .sub{background:color-mix(in srgb,var(--sc) 4%,var(--card));border-color:color-mix(in srgb,var(--sc) 22%,var(--line))}
+.cdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
+.num{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:13px;background:var(--sc);border:1px solid var(--sc);color:#fff}
+
 .st{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .st h3{font:600 15.5px/1.3 Inter;margin:0}
 .badge{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--bg);color:var(--muted)}
@@ -200,6 +202,7 @@ const LISTS={
   dlAgenzie:AGENZIE.map(a=>({v:a.n,h:a.p?"partner":"",g:a.n.startsWith("Tecnocasa")?"Tecnocasa":a.n.startsWith("Tecnorete")?"Tecnorete":"Altro"}))};
 
 /* ---- le 9 tappe della pratica ---- */
+const STEP_COL={campus:"#2f6fb5",banca:"#7a4fb0",perizia:"#c2560c",conto:"#0f8a8a",dd:"#a67c00",incarico:"#b83280",rnp:"#5b6b2f",polizze:"#c0392b",atto:"#16233a"};
 const STEPS=[
  {k:"campus",t:"Campus",
   st:c=>c.iter.campus.done?2:(c.iter.campus.data||c.iter.campus.num?1:0),
@@ -251,7 +254,7 @@ function chips(){
   const items=[["all","Tutte",clients.length]].concat(STEPS.map((s,i)=>[String(i),s.t,counts[i]]),[["done","Concluse",fatte]]);
   const cf=$("#collFilter");if(cf){const opts=[...new Set(VIS.concat(clientsAll().map(c=>c.collaboratore).filter(Boolean)))];
     cf.hidden=opts.length<2;cf.innerHTML=`<option value="">Tutti i collaboratori</option>`+opts.map(o=>`<option value="${esc(o)}" ${o===collFilter?"selected":""}>${esc(o)}</option>`).join("");}
-  $("#chips").innerHTML=items.map(([k,t,n])=>`<button class="chip${filter===k?" on":""}" data-f="${k}" aria-pressed="${filter===k}">${esc(t)}<b>${n}</b></button>`).join("");
+  $("#chips").innerHTML=items.map(([k,t,n])=>{const st=STEPS[+k];const dot=st?`<i class="cdot" style="background:${STEP_COL[st.k]}"></i>`:"";return `<button class="chip${filter===k?" on":""}" data-f="${k}" aria-pressed="${filter===k}">${dot}${esc(t)}<b>${n}</b></button>`}).join("");
 }
 function visible(){
   const q=query.trim().toLowerCase();
@@ -298,7 +301,7 @@ function stepBody(c,k){
 function collOptions(cur){const base=PROF.tutti||!VIS.length?[""].concat(Object.keys(COLLAB)):VIS.slice();if(cur&&!base.includes(cur))base.push(cur);return base;}
 function agHint(v){const a=AG_BY[String(v||"").trim().toLowerCase()];return a&&(a.tel||a.mail)?[a.tel,a.mail].filter(Boolean).join(" · "):"";}
 function bodyHTML(c){
-  const steps=STEPS.map((s,i)=>{const v=s.st(c);return `<li class="step${v===2?" done":v===1?" wip":""}" data-step="${s.k}"><span class="num">${v===2?"✓":i+1}</span><div>
+  const steps=STEPS.map((s,i)=>{const v=s.st(c);return `<li class="step${v===2?" done":v===1?" wip":""}" data-step="${s.k}" style="--sc:${STEP_COL[s.k]}"><span class="num">${v===2?"✓":i+1}</span><div>
     <div class="st"><h3>${esc(s.t)}</h3><span class="badge">${v===2?"Fatto":v===1?"In corso":"Da fare"}</span></div><p class="sum">${esc(s.sum(c))}</p>${stepBody(c,s.k)}</div></li>`}).join("");
   return `<div class="head2">${F("Nominativo","nome",c.nome)}${F("Collaboratore","collaboratore",c.collaboratore,{type:"select",options:collOptions(c.collaboratore)})}<div>${F("Agenzia / provenienza","agenzia",c.agenzia,{list:"dlAgenzie",ph:"Scegli o scrivi"})}<p class="sum" data-aghint>${esc(agHint(c.agenzia))}</p></div></div>
    <ol class="steps">${steps}</ol>
