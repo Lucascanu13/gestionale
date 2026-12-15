@@ -41,7 +41,19 @@ button,input,select{font:inherit;color:inherit}
 .chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;color:var(--soft);min-height:34px}
 .chip b{font-weight:600;color:var(--ink);margin-left:4px}
 .chip.on{background:var(--navy);border-color:var(--navy);color:#fff}.chip.on b{color:var(--gold)}
-.filters{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}.filters .chips{flex:1 1 300px}.collf{width:auto;flex:0 0 auto;min-height:34px;padding:5px 10px;font-size:13.5px;border-radius:999px}
+.filters{display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap}.filters .chips{flex:1 1 100%}.filters .inp.collf{width:auto;max-width:100%;flex:0 1 auto}.collf{width:auto;flex:0 0 auto;min-height:34px;padding:5px 10px;font-size:13.5px;border-radius:999px}
+.conti{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:4px 0 14px;padding:0 16px}
+.conti summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 0;cursor:pointer;font-weight:600;list-style:none}
+.conti summary::-webkit-details-marker{display:none}.conti summary span::before{content:"▸ ";color:var(--muted)}.conti[open] summary span::before{content:"▾ "}
+.conti summary b{font:600 17px Inter;color:var(--ink)}
+.seg3{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:2px 0 12px;flex-wrap:wrap}
+.seg3 button{border:0;background:var(--card);padding:7px 12px;font-size:13px;cursor:pointer;color:var(--soft);min-height:34px}.seg3 button.on{background:var(--navy);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px}
+.kpis>div{border:1px solid var(--line);border-radius:11px;padding:10px 12px;background:var(--bg)}.kpis small{display:block;color:var(--muted);font-size:12px}.kpis b{font:600 22px/1.2 Inter;white-space:nowrap}
+.mio{border:1px solid color-mix(in srgb,var(--gold) 55%,var(--line));background:var(--goldbg);border-radius:11px;padding:10px 12px;margin-bottom:12px}.mio h4{margin:0 0 6px;font:600 14px Inter}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-size:14px}.kv b{white-space:nowrap}.kv small{color:var(--muted)}.kv.tot{border-top:1px solid color-mix(in srgb,var(--gold) 50%,var(--line));margin-top:4px;padding-top:7px;font-size:15px}
+.ctab{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:8px}.ctab th{font-size:12px;color:var(--muted);text-align:left;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}.ctab td{padding:7px 8px;border-bottom:1px solid var(--line)}.ctab .r{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
 .note{font-size:12.5px;color:var(--muted);margin:2px 0 12px}
 .list{display:flex;flex-direction:column;gap:10px}
 .item{background:var(--card);border:1px solid var(--line);border-radius:14px}
@@ -132,8 +144,11 @@ body.locked{overflow:hidden}
 </div></header>
 <main class="wrap">
   <form class="newbar" id="newbar"><input class="inp" id="newName" placeholder="Nome e cognome del cliente" autocomplete="off" aria-label="Nuovo nominativo"><button class="btn gold" type="submit">Crea</button><button class="btn" type="button" id="newCancel">Annulla</button></form>
-  <div class="filters"><select class="inp collf" id="collFilter" aria-label="Filtra per collaboratore" hidden></select><nav class="chips" id="chips" aria-label="Filtra per tappa"></nav></div>
+  <div class="filters"><select class="inp collf" id="sortBy" aria-label="Ordina"><option value="alfa">Ordine: alfabetico</option><option value="campus">Ordine: data Campus (più recenti)</option><option value="campus-old">Ordine: data Campus (più vecchi)</option><option value="tappa">Ordine: per tappa</option></select><select class="inp collf" id="collFilter" aria-label="Filtra per collaboratore" hidden></select><nav class="chips" id="chips" aria-label="Filtra per tappa"></nav></div>
   
+  <details class="conti" id="conti"><summary><span>Conteggi e fatturato</span><b id="contiTot"></b></summary>
+    <div class="seg3" id="contaMode" role="group" aria-label="Quali pratiche contare"><button data-m="tutte" class="on">Tutte le pratiche</button><button data-m="atto">Solo atto fatto</button><button data-m="corso">Non ancora ad atto</button></div>
+    <div id="contiBody"></div></details>
   <div class="list" id="list"></div>
 </main>
 <footer class="footer"><div id="saveState">● collegamento all'archivio online…</div>
@@ -161,7 +176,7 @@ body.locked{overflow:hidden}
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const eur=n=>{const x=parseFloat(String(n).replace(/\./g,"").replace(",","."));return isFinite(x)?x.toLocaleString("it-IT",{style:"currency",currency:"EUR",maximumFractionDigits:0}):""};
+const eur=n=>{const x=parseFloat(String(n).replace(/\./g,"").replace(",","."));return isFinite(x)?x.toLocaleString("it-IT",{style:"currency",currency:"EUR",maximumFractionDigits:0,useGrouping:"always"}):""};
 const num=n=>{const x=parseFloat(String(n).replace(/\./g,"").replace(",","."));return isFinite(x)?x:0};
 const fmtD=d=>d?new Date(d+"T12:00").toLocaleDateString("it-IT",{day:"2-digit",month:"2-digit",year:"numeric"}):"";
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
@@ -174,6 +189,8 @@ const AGENZIE=[{"n": "Tecnocasa Studio Nizza", "p": 1}, {"n": "Tecnocasa Studio 
 const AG_BY=Object.fromEntries(AGENZIE.map(a=>[a.n.toLowerCase(),a]));
 const COLLAB={LUCA:"#E1B308",FEDERICA:"#E86AA6",EZIO:"#4FA3D1",GIANNI:"#C0392B",VERONICA:"#E08A3C",IVAN:"#6C8E3E"};
 const ESITI=["In istruttoria","Deliberata","Respinta","Rinuncia"];
+/* provvigioni: % della mediazione al collaboratore; "su" = % che spetta su pratiche di altri */
+const PROVV={LUCA:{pct:40,su:{EZIO:20}},EZIO:{pct:30}};
 const fill=(id,arr)=>{$(id).innerHTML=arr.map(v=>`<option value="${esc(v)}">`).join("")};
 const LISTS={
   dlBanche:BANKS.map(v=>({v,g:"Banche"})),
@@ -186,7 +203,7 @@ const LISTS={
 const STEPS=[
  {k:"campus",t:"Campus",
   st:c=>c.iter.campus.done?2:(c.iter.campus.data||c.iter.campus.num?1:0),
-  sum:c=>c.iter.campus.done?`Firmato${c.iter.campus.data?" il "+fmtD(c.iter.campus.data):""}${c.iter.campus.num?" · n° "+c.iter.campus.num:""}`:"Da firmare"},
+  sum:c=>(c.iter.campus.done?`Firmato${c.iter.campus.data?" il "+fmtD(c.iter.campus.data):""}${c.iter.campus.num?" · n° "+c.iter.campus.num:""}`:"Da firmare")+(num(c.mediazione)?" · mediazione "+eur(c.mediazione):"")},
  {k:"banca",t:"Banca",
   st:c=>c.iter.banche.some(b=>b.esito==="Deliberata")?2:(c.iter.banche.some(b=>b.banca)?1:0),
   sum:c=>{const d=c.iter.banche.find(b=>b.esito==="Deliberata")||c.iter.banche.find(b=>b.banca);if(!d)return "Nessuna banca ancora";
@@ -221,12 +238,12 @@ const doneCount=c=>STEPS.filter(s=>s.st(c)===2).length;
 function blankIter(){return {campus:{done:false,data:"",num:""},banche:[{banca:"",esito:"In istruttoria",importo:"",tasso:"",durata:""}],
   perizia:{done:false,data:"",perito:""},conto:{done:false,data:"",banca:""},dd:{rich:false,richData:"",evasa:false,evasaData:""},
   incarico:{done:false,data:"",notaio:""},rnp:{done:false,data:""},polizze:{done:false,lista:[{contraente:"",tipo:"",importo:""}]},atto:{done:false,data:""}};}
-function blank(nome){return {id:"c_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),nome,collaboratore:"",agenzia:"",createdAt:Date.now(),updatedAt:Date.now(),iter:blankIter()};}
+function blank(nome){return {id:"c_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),nome,collaboratore:"",agenzia:"",mediazione:"",createdAt:Date.now(),updatedAt:Date.now(),iter:blankIter()};}
 
 let clients=[];
 const clientsAll=()=>clients;
 
-let filter="all",openId=null,query="";
+let filter="all",openId=null,query="",sortBy=(()=>{try{return localStorage.getItem("gc-sort")||"alfa"}catch(e){return "alfa"}})(),contaMode="tutte";
 function pool(){return collFilter?clients.filter(c=>c.collaboratore===collFilter):clients;}
 function chips(){
   const clients=pool();
@@ -242,14 +259,18 @@ function visible(){
     if(filter==="done"&&i!==-1)return false;if(filter!=="all"&&filter!=="done"&&String(i)!==filter)return false;
     if(!q)return true;
     const hay=[c.nome,c.agenzia,c.collaboratore,c.iter.perizia.perito,c.iter.incarico.notaio,...c.iter.banche.map(b=>b.banca),...c.iter.polizze.lista.map(p=>p.contraente||"")].join(" ").toLowerCase();return hay.includes(q);})
-   .sort((a,b)=>{const ia=cur(a),ib=cur(b);const ka=ia===-1?99:ia,kb=ib===-1?99:ib;return ka-kb||a.nome.localeCompare(b.nome)});
+   .sort((a,b)=>{const byName=a.nome.localeCompare(b.nome,"it",{sensitivity:"base"});
+      if(sortBy==="alfa")return byName;
+      if(sortBy==="campus"||sortBy==="campus-old"){const da=a.iter.campus.data||"",db=b.iter.campus.data||"";
+        if(!da&&!db)return byName;if(!da)return 1;if(!db)return -1;return (sortBy==="campus"?db.localeCompare(da):da.localeCompare(db))||byName;}
+      const ia=cur(a),ib=cur(b);const ka=ia===-1?99:ia,kb=ib===-1?99:ib;return ka-kb||byName;});
 }
 function headHTML(c){
   const i=cur(c),n=doneCount(c);
   const segs=STEPS.map(s=>{const v=s.st(c);return `<span class="seg${v===2?" done":v===1?" wip":""}" title="${esc(s.t)}"></span>`}).join("");
   const next=i===-1?"Pratica conclusa":`Prossimo: <b>${esc(STEPS[i].t)}</b>`;
   const info=i===-1?STEPS[8].sum(c):STEPS[i].sum(c);
-  return `<div class="who"><div class="nm">${esc(c.nome)}</div><div class="meta">${c.collaboratore?`<span><span class="dot" style="background:${COLLAB[c.collaboratore]||"#999"}"></span> ${esc(c.collaboratore)}</span>`:""}${c.agenzia?`<span>${esc(c.agenzia)}</span>`:""}</div></div>
+  return `<div class="who"><div class="nm">${esc(c.nome)}</div><div class="meta">${c.collaboratore?`<span><span class="dot" style="background:${COLLAB[c.collaboratore]||"#999"}"></span> ${esc(c.collaboratore)}</span>`:""}${c.agenzia?`<span>${esc(c.agenzia)}</span>`:""}${num(c.mediazione)?`<span>${esc(eur(c.mediazione))}</span>`:""}</div></div>
    <div class="trk"><div class="track" aria-hidden="true">${segs}</div><div class="tlab"><span>${next}</span><span>${esc(info)}</span></div></div>
    <div class="pct">${n}/9<small>tappe fatte</small></div>`;
 }
@@ -261,7 +282,7 @@ const F=(label,path,val,opt={})=>{
   return `<div class="f"><label for="${id}">${esc(label)}</label><input class="inp" id="${id}" data-p="${path}" type="${opt.type||"text"}" ${opt.list?`list="${opt.list}"`:""} ${opt.mode?`inputmode="${opt.mode}"`:""} placeholder="${esc(opt.ph||"")}" value="${esc(val)}"></div>`;
 };
 function stepBody(c,k){
-  if(k==="campus")return `<div class="fields">${F("Campus firmato","iter.campus.done",c.iter.campus.done,{type:"check"})}${F("Data firma","iter.campus.data",c.iter.campus.data,{type:"date"})}${F("N° Campus","iter.campus.num",c.iter.campus.num)}</div>`;
+  if(k==="campus")return `<div class="fields">${F("Campus firmato","iter.campus.done",c.iter.campus.done,{type:"check"})}${F("Data firma","iter.campus.data",c.iter.campus.data,{type:"date"})}${F("N° Campus","iter.campus.num",c.iter.campus.num)}${F("Mediazione (€)","mediazione",c.mediazione,{mode:"decimal",ph:"es. 3000"})}</div>`;
   if(k==="banca")return c.iter.banche.map((b,j)=>`<div class="sub"><div class="subtop"><span>Banca ${j+1}${b.esito?` · <span class="esito-${esc(b.esito.split(" ")[0])}">${esc(b.esito)}</span>`:""}</span>${c.iter.banche.length>1?`<button class="btn sm danger" data-del="iter.banche.${j}">Rimuovi</button>`:""}</div>
      <div class="fields">${F("Banca",`iter.banche.${j}.banca`,b.banca,{list:"dlBanche",ph:"Scegli o scrivi"})}${F("Com'è andata",`iter.banche.${j}.esito`,b.esito,{type:"select",options:ESITI})}${F("Importo mutuo (€)",`iter.banche.${j}.importo`,b.importo,{mode:"numeric",ph:"es. 180000"})}${F("Tasso (%)",`iter.banche.${j}.tasso`,b.tasso,{mode:"decimal",ph:"es. 3,10"})}${F("Durata (anni)",`iter.banche.${j}.durata`,b.durata,{mode:"numeric",ph:"es. 30"})}</div></div>`).join("")+`<button class="btn sm" data-add="banche" style="margin-top:10px">+ Aggiungi un'altra banca</button>`;
   if(k==="perizia")return `<div class="fields">${F("Perizia fatta","iter.perizia.done",c.iter.perizia.done,{type:"check"})}${F("Data perizia","iter.perizia.data",c.iter.perizia.data,{type:"date"})}${F("Perito","iter.perizia.perito",c.iter.perizia.perito,{list:"dlPeriti",ph:"Scegli o scrivi"})}</div>`;
@@ -283,13 +304,31 @@ function bodyHTML(c){
    <ol class="steps">${steps}</ol>
    <div class="foot"><span class="tot">Creato il ${new Date(c.createdAt).toLocaleDateString("it-IT")}</span><button class="btn sm danger" data-delclient="1">Elimina nominativo</button></div>`;
 }
+function conti(){
+  const box=$("#contiBody");if(!box)return;
+  const base=pool().filter(c=>contaMode==="tutte"||(contaMode==="atto"?c.iter.atto.done:!c.iter.atto.done));
+  const g={};base.forEach(c=>{const k=c.collaboratore||"";(g[k]=g[k]||{n:0,med:0,senza:0}).n++;const m=num(c.mediazione);g[k].med+=m;if(!m)g[k].senza++;});
+  const tot=Object.values(g).reduce((s,x)=>s+x.med,0),n=base.length,senza=Object.values(g).reduce((s,x)=>s+x.senza,0);
+  $("#contiTot").textContent=eur(tot)||"0 €";
+  const keys=Object.keys(g).sort((a,b)=>(a===PROF.collaboratore?-1:b===PROF.collaboratore?1:0)||(!a?1:!b?-1:a.localeCompare(b)));
+  const rows=keys.map(k=>{const x=g[k],p=PROVV[k];return `<tr><td>${esc(k||"Senza collaboratore")}</td><td class="r">${x.n}</td><td class="r">${eur(x.med)||"0 €"}</td><td class="r">${p?p.pct+"%":"—"}</td><td class="r"><b>${p?eur(x.med*p.pct/100)||"0 €":"—"}</b></td></tr>`;}).join("");
+  let mio="";const me=PROVV[PROF.collaboratore];
+  if(me){const mine=(g[PROF.collaboratore]||{med:0}).med*me.pct/100;let extra=0,lines="";
+    Object.entries(me.su||{}).forEach(([k,p])=>{const v=(g[k]||{med:0}).med*p/100;extra+=v;lines+=`<div class="kv"><span>${p}% sulle pratiche di ${esc(k)} <small>(${eur((g[k]||{med:0}).med)||"0 €"} di mediazioni)</small></span><b>${eur(v)||"0 €"}</b></div>`;});
+    mio=`<div class="mio"><h4>Il tuo guadagno</h4><div class="kv"><span>Il tuo payin (${me.pct}% delle tue mediazioni)</span><b>${eur(mine)||"0 €"}</b></div>${lines}<div class="kv tot"><span>Totale</span><b>${eur(mine+extra)||"0 €"}</b></div></div>`;}
+  box.innerHTML=`<div class="kpis"><div><small>Fatturato (mediazioni)</small><b>${eur(tot)||"0 €"}</b></div><div><small>Pratiche contate</small><b>${n}</b></div>${me?`<div><small>Il tuo totale</small><b>${eur((g[PROF.collaboratore]||{med:0}).med*me.pct/100+Object.entries(me.su||{}).reduce((s,[k,p])=>s+(g[k]||{med:0}).med*p/100,0))||"0 €"}</b></div>`:""}</div>
+    ${mio}
+    <div class="scroll"><table class="ctab"><thead><tr><th>Collaboratore</th><th class="r">Pratiche</th><th class="r">Mediazioni</th><th class="r">Payin %</th><th class="r">Payin</th></tr></thead><tbody>${rows||`<tr><td colspan="5">Nessuna pratica</td></tr>`}</tbody></table></div>
+    ${senza?`<p class="sum">${senza} ${senza>1?"pratiche":"pratica"} senza mediazione indicata (contano 0 €).</p>`:""}
+    ${collFilter?`<p class="sum">Stai guardando solo le pratiche di ${esc(collFilter)}.</p>`:""}`;
+}
 function render(){
-  chips();const v=visible();
+  chips();conti();const v=visible();
   if(!clients.length){$("#list").innerHTML=`<div class="empty"><h2>Nessun nominativo</h2><p>Premi «+ Nuovo nominativo» per iniziare.</p></div>`;return;}
   if(!v.length){$("#list").innerHTML=`<div class="empty"><h2>Nessuna pratica qui</h2><p>Cambia filtro o ricerca.</p></div>`;return;}
   $("#list").innerHTML=v.map(c=>`<article class="item${openId===c.id?" open":""}" data-id="${c.id}"><button class="rowhead" aria-expanded="${openId===c.id}">${headHTML(c)}</button><div class="body">${openId===c.id?bodyHTML(c):""}</div></article>`).join("");
 }
-function refreshItem(id){const el=document.querySelector(`.item[data-id="${id}"]`),c=clients.find(x=>x.id===id);if(!el||!c)return;
+function refreshItem(id){conti();const el=document.querySelector(`.item[data-id="${id}"]`),c=clients.find(x=>x.id===id);if(!el||!c)return;
   el.querySelector(".rowhead").innerHTML=headHTML(c);
   el.querySelectorAll(".step").forEach(li=>{const s=STEPS.find(x=>x.k===li.dataset.step),i=STEPS.indexOf(s),v=s.st(c);
     li.className="step"+(v===2?" done":v===1?" wip":"");li.querySelector(".num").textContent=v===2?"✓":i+1;li.querySelector(".badge").textContent=v===2?"Fatto":v===1?"In corso":"Da fare";li.querySelector(".sum").textContent=s.sum(c);});
@@ -313,6 +352,9 @@ $("#list").addEventListener("input",e=>{const p=e.target.dataset.p;if(!p)return;
   if(p==="agenzia"){const h=e.target.closest(".item").querySelector("[data-aghint]");if(h)h.textContent=agHint(c.agenzia);}
   changed(c);refreshItem(c.id);});
 $("#list").addEventListener("change",e=>{if(e.target.tagName==="SELECT"&&/esito/.test(e.target.dataset.p||"")){render();}});
+$("#sortBy").value=sortBy;
+$("#contaMode").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;contaMode=b.dataset.m;$("#contaMode").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));conti();});
+$("#sortBy").addEventListener("change",e=>{sortBy=e.target.value;try{localStorage.setItem("gc-sort",sortBy)}catch(_){}render();});
 $("#collFilter").addEventListener("change",e=>{collFilter=e.target.value;render();});
 $("#chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;filter=b.dataset.f;render();});
 $("#q").addEventListener("input",e=>{query=e.target.value;render();});
@@ -355,7 +397,7 @@ const _synced=new Map(),_timers=new Map();
 /* --- dal vecchio gestionale alle 9 tappe (i dati vecchi restano nel record) --- */
 function normalize(raw){
   const c=JSON.parse(JSON.stringify(raw||{}));
-  c.nome=c.nome||"";c.collaboratore=c.collaboratore||"";c.agenzia=c.agenzia||"";c.createdAt=c.createdAt||Date.now();
+  c.nome=c.nome||"";c.collaboratore=c.collaboratore||"";c.agenzia=c.agenzia||"";c.mediazione=c.mediazione||"";c.createdAt=c.createdAt||Date.now();
   if(c.iter&&typeof c.iter==="object"){const b=blankIter();for(const k in b)if(!c.iter[k])c.iter[k]=b[k];
     if(!Array.isArray(c.iter.banche)||!c.iter.banche.length)c.iter.banche=b.banche;
     if(!Array.isArray(c.iter.polizze.lista)||!c.iter.polizze.lista.length)c.iter.polizze.lista=b.polizze.lista;return c;}
@@ -511,8 +553,8 @@ $("#pwForm").addEventListener("submit",async e=>{e.preventDefault();const p1=$("
 function download(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
 $("#backupBtn").addEventListener("click",async()=>{await flushAll();download("gestionale-backup-"+today()+".json",JSON.stringify({v:3,app:"gestionale-clienti",salvato:new Date().toISOString(),clients}),"application/json");toast("Backup scaricato");});
 $("#csvBtn").addEventListener("click",()=>{const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
-  const head=["Nominativo","Collaboratore","Agenzia","Prossima tappa"].concat(STEPS.map(s=>s.t));
-  const rows=clients.map(c=>{const i=cur(c);return [c.nome,c.collaboratore,c.agenzia,i===-1?"Conclusa":STEPS[i].t].concat(STEPS.map(s=>(s.st(c)===2?"✓ ":"")+s.sum(c)));});
+  const head=["Nominativo","Collaboratore","Agenzia","Mediazione €","Prossima tappa"].concat(STEPS.map(s=>s.t));
+  const rows=clients.map(c=>{const i=cur(c);return [c.nome,c.collaboratore,c.agenzia,num(c.mediazione)?String(num(c.mediazione)).replace(".",","):"",i===-1?"Conclusa":STEPS[i].t].concat(STEPS.map(s=>(s.st(c)===2?"✓ ":"")+s.sum(c)));});
   download("pratiche-"+today()+".csv","﻿"+[head].concat(rows).map(r=>r.map(q).join(";")).join("\r\n"),"text/csv");toast("File per Excel scaricato");});
 $("#importBtn").addEventListener("click",()=>$("#importFile").click());
 $("#importFile").addEventListener("change",e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const rd=new FileReader();
